@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KHOBHY SPY — Device Safety Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">K</span><span>KHOBHY <b>SPY</b><small>DEVICE SAFETY</small></span></a>
+    <div class="top-actions"><span class="secure"><i></i> Demo environment</span><button class="avatar" aria-label="Profile">K</button></div>
+  </header>
+
+  <main class="wrap">
+    <section class="welcome">
+      <div><p class="eyebrow">OVERVIEW</p><h1>Device dashboard</h1><p class="muted">A clear view of devices that have chosen to share their status with you.</p></div>
+      <button class="primary" id="connectBtn">＋ Connect a device</button>
+    </section>
+
+    <section class="stats">
+      <article class="stat"><span class="stat-icon">▣</span><p>Connected devices</p><strong>1</strong><small class="good">Demo device active</small></article>
+      <article class="stat"><span class="stat-icon">⌖</span><p>Location sharing</p><strong>On</strong><small>Permission-based</small></article>
+      <article class="stat"><span class="stat-icon">◷</span><p>Last check-in</p><strong>2 min</strong><small>Sample data</small></article>
+    </section>
+
+    <section class="grid">
+      <article class="panel device-panel">
+        <div class="panel-head"><div><p class="eyebrow">YOUR DEVICES</p><h2>Connected device</h2></div><span class="pill"><i></i> Online</span></div>
+        <div class="device">
+          <div class="phone-icon">▯</div>
+          <div class="device-info"><strong>My Android phone</strong><span>Owner-approved sharing · Demo record</span></div>
+          <button class="dots" aria-label="More options">•••</button>
+        </div>
+        <div class="device-details">
+          <div><span>Location sharing</span><b class="good">Enabled in demo</b></div>
+          <div><span>Device check-in</span><b>11:31 AM</b></div>
+          <div><span>Message access</span><b>Not collected</b></div>
+        </div>
+        <p class="notice">This starter dashboard uses sample information only. It does not access messages, calls, notifications, microphones or cameras.</p>
+      </article>
+
+      <article class="panel location-panel">
+        <div class="panel-head"><div><p class="eyebrow">LOCATION</p><h2>Shared location</h2></div><span class="muted tiny">Sample view</span></div>
+        <div class="map-placeholder"><div class="map-lines"></div><div class="pin">⌖</div><div class="map-label">Location preview<br><small>Real location is not connected</small></div></div>
+        <div class="location-foot"><span><i class="blue-dot"></i> Location sharing requires device-owner permission</span></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head"><div><p class="eyebrow">ACTIVITY</p><h2>Recent updates</h2></div></div>
+        <div class="activity"><span class="activity-symbol">✓</span><div><b>Demo device checked in</b><small>2 minutes ago</small></div></div>
+        <div class="activity"><span class="activity-symbol">⌖</span><div><b>Location permission status</b><small>Shown as enabled in sample data</small></div></div>
+        <div class="activity"><span class="activity-symbol">ⓘ</span><div><b>No message content collected</b><small>Privacy-first default</small></div></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head"><div><p class="eyebrow">PRIVACY & ACCESS</p><h2>Sharing controls</h2></div></div>
+        <p class="muted">A connected device owner should be able to see and change what they share at any time.</p>
+        <div class="control-row"><div><b>Visible sharing indicator</b><small>Keep sharing status clear on the device</small></div><span class="toggle on" aria-label="Enabled"><span></span></span></div>
+        <div class="control-row"><div><b>Pause sharing</b><small>Device owner can pause access</small></div><button class="secondary" id="pauseBtn">Pause demo</button></div>
+      </article>
+    </section>
+    <footer>KHOBHY SPY · Starter dashboard · Consent-based device safety</footer>
+  </main>
+
+  <dialog id="connectDialog">
+    <form method="dialog" class="dialog-content">
+      <button class="close" aria-label="Close">×</button>
+      <p class="eyebrow">DEVICE CONNECTION</p><h2>Connect a device</h2>
+      <p class="muted">A future companion app can create a one-time pairing code after the device owner reviews and approves the sharing permissions.</p>
+      <label for="pairing">Demo pairing code</label><input id="pairing" value="KH-482-901" readonly>
+      <p class="notice">This is a visual demo code only. No device can connect with it.</p>
+      <button class="primary" value="close">Got it</button>
+    </form>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>

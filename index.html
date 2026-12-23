@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -58,12 +59,14 @@
           <strong id="deviceCount">0</strong>
           <small>Your saved device records</small>
         </article>
+
         <article class="stat">
           <span class="stat-icon">⌖</span>
           <p>Location sharing</p>
-          <strong>Off</strong>
-          <small>Requires owner permission</small>
+          <strong id="locationOverview">Off</strong>
+          <small id="locationOverviewText">Requires owner permission</small>
         </article>
+
         <article class="stat">
           <span class="stat-icon">◷</span>
           <p>Account status</p>
@@ -111,6 +114,45 @@
         </div>
       </section>
 
+      <!-- LOCATION SHARING -->
+      <section class="panel" id="locationPanel" style="margin-top:18px">
+        <p class="eyebrow">OWNER-CONTROLLED LOCATION</p>
+        <h2>Location sharing</h2>
+
+        <p class="muted">
+          Share the location of this device with your own account only
+          after reviewing and approving the browser permission request.
+        </p>
+
+        <div class="device-details">
+          <div>
+            <span>Sharing status</span>
+            <strong id="locationStatus">Off</strong>
+          </div>
+          <div>
+            <span>Permission</span>
+            <strong id="locationPermission">Not requested</strong>
+          </div>
+        </div>
+
+        <button class="primary" id="enableLocationBtn" type="button">
+          Enable Location Sharing
+        </button>
+
+        <button class="secondary" id="stopLocationBtn" type="button"
+          style="margin-top:10px;width:100%" disabled>
+          Stop Sharing
+        </button>
+
+        <p id="locationMessage" class="auth-message" role="status"></p>
+
+        <p class="notice">
+          Location is requested only after you press Enable. You can stop
+          sharing at any time. This feature does not secretly track another
+          device or bypass its permission settings.
+        </p>
+      </section>
+
       <section class="panel" style="margin-top:18px">
         <p class="eyebrow">ACCOUNT</p>
         <h2>Your account</h2>
@@ -122,7 +164,7 @@
         <p class="eyebrow">PRIVACY</p>
         <h2>Privacy and permissions</h2>
         <p class="muted">Device owners must approve any sharing and be able to stop it.</p>
-        <p class="notice">This dashboard does not collect WhatsApp, SMS, calls, private notifications, camera, microphone or location data.</p>
+        <p class="notice">This dashboard does not collect WhatsApp, SMS, calls, private notifications, camera or microphone data.</p>
       </section>
     </section>
 
@@ -134,26 +176,11 @@
         <p class="muted" id="profileDeviceType">Device type</p>
 
         <div class="device-details">
-          <div>
-            <span>Device name</span>
-            <strong id="profileName">—</strong>
-          </div>
-          <div>
-            <span>Device type</span>
-            <strong id="profileType">—</strong>
-          </div>
-          <div>
-            <span>Registration date</span>
-            <strong id="profileDate">—</strong>
-          </div>
-          <div>
-            <span>Record status</span>
-            <strong>Registered</strong>
-          </div>
-          <div>
-            <span>Location sharing</span>
-            <strong>Off</strong>
-          </div>
+          <div><span>Device name</span><strong id="profileName">—</strong></div>
+          <div><span>Device type</span><strong id="profileType">—</strong></div>
+          <div><span>Registration date</span><strong id="profileDate">—</strong></div>
+          <div><span>Record status</span><strong>Registered</strong></div>
+          <div><span>Location sharing</span><strong>Off</strong></div>
         </div>
 
         <p class="notice">This is a saved device record, not a live connection. Sharing requires the device owner's explicit permission.</p>

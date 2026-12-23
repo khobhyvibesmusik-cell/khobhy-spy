@@ -43,7 +43,6 @@ function setAuthMode(signUp) {
     : 'Sign in to access your device safety dashboard.';
 
   authSubmit.textContent = signUp ? 'Create account' : 'Sign in';
-
   passwordInput.autocomplete = signUp ? 'new-password' : 'current-password';
 
   authSwitchText.firstChild.textContent = signUp
@@ -61,7 +60,6 @@ switchAuth.addEventListener('click', () => {
 
 function showDashboard(user) {
   currentUser = user;
-
   authSection.hidden = true;
   dashboardSection.hidden = false;
 
@@ -75,6 +73,8 @@ function showLogin() {
   currentUser = null;
   dashboardSection.hidden = true;
   authSection.hidden = false;
+  deviceCount.textContent = '0';
+  deviceList.replaceChildren();
 }
 
 authForm.addEventListener('submit', async (event) => {
@@ -101,7 +101,7 @@ authForm.addEventListener('submit', async (event) => {
       } else {
         showMessage(
           authMessage,
-          'Account created. Check your email for the verification link before signing in.'
+          'Account created. Check your email for the verification link.'
         );
       }
     } else {
@@ -115,18 +115,33 @@ authForm.addEventListener('submit', async (event) => {
       showDashboard(data.user);
     }
   } catch (error) {
-    showMessage(
-      authMessage,
-      error.message || 'Something went wrong. Please try again.',
-      true
-    );
+    showMessage(authMessage, error.message, true);
   } finally {
     authSubmit.disabled = false;
     authSubmit.textContent = isSignUp ? 'Create account' : 'Sign in';
   }
 });
 
-// REGISTER A DEVICE
+// Format registration date
+function formatDate(dateValue) {
+  if (!dateValue) return 'Date unavailable';
+
+  const date = new Date(dateValue);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Date unavailable';
+  }
+
+  return new Intl.DateTimeFormat('en-GH', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date);
+}
+
+// Register device
 deviceForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -139,7 +154,7 @@ deviceForm.addEventListener('submit', async (event) => {
   const deviceType = deviceTypeInput.value;
 
   if (!deviceName || !deviceType) {
-    showMessage(deviceMessage, 'Please complete both fields.', true);
+    showMessage(deviceMessage, 'Complete both fields.', true);
     return;
   }
 
@@ -159,23 +174,19 @@ deviceForm.addEventListener('submit', async (event) => {
 
     deviceForm.reset();
 
-    showMessage(deviceMessage, 'Device record saved successfully.');
+    showMessage(deviceMessage, 'Device registered successfully.');
 
     await loadDevices();
 
   } catch (error) {
-    showMessage(
-      deviceMessage,
-      error.message || 'Could not save this device.',
-      true
-    );
+    showMessage(deviceMessage, error.message, true);
   } finally {
     registerDeviceBtn.disabled = false;
     registerDeviceBtn.textContent = 'Register device';
   }
 });
 
-// LOAD SAVED DEVICE RECORDS
+// Load registered devices
 async function loadDevices() {
   if (!currentUser) return;
 
@@ -194,10 +205,10 @@ async function loadDevices() {
     deviceListStatus.textContent = `${data.length} saved`;
 
     if (data.length === 0) {
-      const emptyMessage = document.createElement('p');
-      emptyMessage.className = 'muted';
-      emptyMessage.textContent = 'No devices registered yet.';
-      deviceList.appendChild(emptyMessage);
+      const empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = 'No devices registered yet.';
+      deviceList.appendChild(empty);
       return;
     }
 
@@ -205,10 +216,12 @@ async function loadDevices() {
       const card = document.createElement('div');
       card.className = 'device';
       card.style.marginBottom = '12px';
+      card.style.alignItems = 'flex-start';
 
       const icon = document.createElement('div');
       icon.className = 'phone-icon';
-      icon.textContent = device.device_type === 'Tablet' ? '▤' : '▣';
+      icon.textContent =
+        device.device_type === 'Tablet' ? '▤' : '▣';
 
       const info = document.createElement('div');
       info.className = 'device-info';
@@ -217,14 +230,22 @@ async function loadDevices() {
       name.textContent = device.device_name;
 
       const type = document.createElement('span');
-      type.textContent = `${device.device_type} · Manually registered`;
+      type.textContent = `Type: ${device.device_type}`;
 
-      info.append(name, type);
+      const registered = document.createElement('span');
+      registered.textContent =
+        `Registered: ${formatDate(device.created_at)}`;
+
+      const status = document.createElement('span');
+      status.textContent = 'Status: Manually registered';
+
+      info.append(name, type, registered, status);
 
       const deleteButton = document.createElement('button');
       deleteButton.className = 'secondary';
       deleteButton.type = 'button';
       deleteButton.textContent = 'Delete';
+
       deleteButton.addEventListener('click', () => {
         deleteDevice(device.id, deleteButton);
       });
@@ -236,23 +257,21 @@ async function loadDevices() {
   } catch (error) {
     deviceListStatus.textContent = 'Error';
 
-    const errorMessage = document.createElement('p');
-    errorMessage.className = 'muted';
-    errorMessage.textContent = `Could not load devices: ${error.message}`;
+    const message = document.createElement('p');
+    message.className = 'muted';
+    message.textContent = `Could not load devices: ${error.message}`;
 
-    deviceList.appendChild(errorMessage);
+    deviceList.appendChild(message);
   }
 }
 
-// DELETE A DEVICE RECORD
+// Delete device
 async function deleteDevice(deviceId, button) {
   if (!currentUser) return;
 
-  const confirmed = window.confirm(
-    'Are you sure you want to delete this saved device record?'
-  );
-
-  if (!confirmed) return;
+  if (!window.confirm('Delete this registered device record?')) {
+    return;
+  }
 
   button.disabled = true;
   button.textContent = 'Deleting...';
@@ -266,21 +285,17 @@ async function deleteDevice(deviceId, button) {
     if (error) throw error;
 
     showMessage(deviceMessage, 'Device record deleted.');
+
     await loadDevices();
 
   } catch (error) {
-    showMessage(
-      deviceMessage,
-      error.message || 'Could not delete this record.',
-      true
-    );
-
+    showMessage(deviceMessage, error.message, true);
     button.disabled = false;
     button.textContent = 'Delete';
   }
 }
 
-// SIGN OUT
+// Sign out
 document.getElementById('signOutBtn').addEventListener('click', async () => {
   const { error } = await supabase.auth.signOut();
 
@@ -295,7 +310,7 @@ document.getElementById('signOutBtn').addEventListener('click', async () => {
   setAuthMode(false);
 });
 
-// RESTORE EXISTING LOGIN SESSION
+// Restore login session
 async function restoreSession() {
   const { data, error } = await supabase.auth.getSession();
 

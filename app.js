@@ -1,11 +1,15 @@
+
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 const SUPABASE_URL = 'https://pdmpcjyeuqmqfmdhihbm.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_41LuhZ2OrpMqZTpuXbYyew_bJ5XbPfq';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-
 const $ = (id) => document.getElementById(id);
+
+let isSignUp = false;
+let currentUser = null;
+let locationWatchId = null;
 
 const authSection = $('authSection');
 const dashboardSection = $('dashboardSection');
@@ -29,8 +33,13 @@ const deviceListStatus = $('deviceListStatus');
 
 const deviceDialog = $('deviceDialog');
 
-let isSignUp = false;
-let currentUser = null;
+const enableLocationBtn = $('enableLocationBtn');
+const stopLocationBtn = $('stopLocationBtn');
+const locationStatus = $('locationStatus');
+const locationPermission = $('locationPermission');
+const locationMessage = $('locationMessage');
+const locationOverview = $('locationOverview');
+const locationOverviewText = $('locationOverviewText');
 
 function showMessage(element, message, isError = false) {
   element.textContent = message;
@@ -53,7 +62,7 @@ function formatDate(value) {
   }).format(date);
 }
 
-// LOGIN AND SIGNUP
+// AUTHENTICATION
 function setAuthMode(signUp) {
   isSignUp = signUp;
 
@@ -84,7 +93,6 @@ switchAuth.addEventListener('click', () => {
 
 function showDashboard(user) {
   currentUser = user;
-
   authSection.hidden = true;
   dashboardSection.hidden = false;
 
@@ -95,8 +103,9 @@ function showDashboard(user) {
 }
 
 function showLogin() {
-  currentUser = null;
+  stopLocationSharing();
 
+  currentUser = null;
   authSection.hidden = false;
   dashboardSection.hidden = true;
 
@@ -116,8 +125,6 @@ authForm.addEventListener('submit', async (event) => {
   authSubmit.disabled = true;
   authSubmit.textContent = 'Please wait...';
 
-  showMessage(authMessage, '');
-
   try {
     if (isSignUp) {
       const { data, error } = await supabase.auth.signUp({
@@ -130,10 +137,7 @@ authForm.addEventListener('submit', async (event) => {
       if (data.session) {
         showDashboard(data.user);
       } else {
-        showMessage(
-          authMessage,
-          'Account created. Check your email for verification.'
-        );
+        showMessage(authMessage, 'Account created. Check your email for verification.');
       }
     } else {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -153,7 +157,7 @@ authForm.addEventListener('submit', async (event) => {
   }
 });
 
-// REGISTER DEVICE
+// DEVICE REGISTRATION
 deviceForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -185,11 +189,8 @@ deviceForm.addEventListener('submit', async (event) => {
     if (error) throw error;
 
     deviceForm.reset();
-
     showMessage(deviceMessage, 'Device record saved successfully.');
-
     await loadDevices();
-
   } catch (error) {
     showMessage(deviceMessage, error.message, true);
   } finally {
@@ -198,11 +199,10 @@ deviceForm.addEventListener('submit', async (event) => {
   }
 });
 
-// OPEN DEVICE PROFILE
+// DEVICE PROFILE
 function openDeviceProfile(device) {
   $('profileDeviceName').textContent = device.device_name;
   $('profileDeviceType').textContent = device.device_type;
-
   $('profileName').textContent = device.device_name;
   $('profileType').textContent = device.device_type;
   $('profileDate').textContent = formatDate(device.created_at);
@@ -218,7 +218,7 @@ $('closeProfileButton').addEventListener('click', () => {
   deviceDialog.close();
 });
 
-// LOAD DEVICES
+// LOAD REGISTERED DEVICES
 async function loadDevices() {
   if (!currentUser) return;
 
@@ -251,8 +251,7 @@ async function loadDevices() {
 
       const icon = document.createElement('div');
       icon.className = 'phone-icon';
-      icon.textContent =
-        device.device_type === 'Tablet' ? '▤' : '▣';
+      icon.textContent = device.device_type === 'Tablet' ? '▤' : '▣';
 
       const info = document.createElement('div');
       info.className = 'device-info';
@@ -277,7 +276,6 @@ async function loadDevices() {
       profileButton.className = 'primary';
       profileButton.type = 'button';
       profileButton.textContent = 'View profile';
-
       profileButton.addEventListener('click', () => {
         openDeviceProfile(device);
       });
@@ -286,17 +284,14 @@ async function loadDevices() {
       deleteButton.className = 'secondary';
       deleteButton.type = 'button';
       deleteButton.textContent = 'Delete';
-
       deleteButton.addEventListener('click', () => {
         deleteDevice(device.id, deleteButton);
       });
 
       actions.append(profileButton, deleteButton);
       card.append(icon, info, actions);
-
       deviceList.appendChild(card);
     });
-
   } catch (error) {
     deviceListStatus.textContent = 'Error';
 
@@ -312,11 +307,7 @@ async function loadDevices() {
 async function deleteDevice(deviceId, button) {
   if (!currentUser) return;
 
-  const confirmed = window.confirm(
-    'Are you sure you want to delete this device record?'
-  );
-
-  if (!confirmed) return;
+  if (!window.confirm('Delete this registered device record?')) return;
 
   button.disabled = true;
   button.textContent = 'Deleting...';
@@ -330,16 +321,95 @@ async function deleteDevice(deviceId, button) {
     if (error) throw error;
 
     showMessage(deviceMessage, 'Device record deleted.');
-
     await loadDevices();
-
   } catch (error) {
     showMessage(deviceMessage, error.message, true);
-
     button.disabled = false;
     button.textContent = 'Delete';
   }
 }
+
+// LOCATION PERMISSION
+function updateLocationInterface(status, permission, message = '') {
+  locationStatus.textContent = status;
+  locationPermission.textContent = permission;
+
+  locationOverview.textContent = status;
+  locationOverviewText.textContent =
+    status === 'On' ? 'Sharing on this device' : 'Requires owner permission';
+
+  enableLocationBtn.disabled = status === 'On';
+  stopLocationBtn.disabled = status !== 'On';
+
+  showMessage(locationMessage, message);
+}
+
+function enableLocationSharing() {
+  if (!currentUser) {
+    showMessage(locationMessage, 'Please sign in first.', true);
+    return;
+  }
+
+  if (!navigator.geolocation) {
+    updateLocationInterface('Unavailable', 'Not supported',
+      'This browser does not support location access.');
+    return;
+  }
+
+  if (!window.isSecureContext) {
+    updateLocationInterface('Unavailable', 'Secure connection required',
+      'Open KHOBHY SPY using its HTTPS website address.');
+    return;
+  }
+
+  enableLocationBtn.disabled = true;
+  showMessage(locationMessage, 'Waiting for your browser permission...');
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const accuracy = Math.round(position.coords.accuracy);
+
+      updateLocationInterface(
+        'On',
+        'Granted',
+        `Permission granted on this device. Location accuracy: approximately ${accuracy} metres. No location has been uploaded or saved.`
+      );
+    },
+    (error) => {
+      let message = 'Location permission was not granted.';
+
+      if (error.code === error.PERMISSION_DENIED) {
+        message = 'Location access was denied. You can review browser permissions in your device settings.';
+      } else if (error.code === error.POSITION_UNAVAILABLE) {
+        message = 'Your device could not determine its location.';
+      } else if (error.code === error.TIMEOUT) {
+        message = 'The location request timed out. You can try again.';
+      }
+
+      updateLocationInterface('Off', 'Not granted', message);
+    },
+    {
+      enableHighAccuracy: false,
+      timeout: 15000,
+      maximumAge: 0
+    }
+  );
+}
+
+function stopLocationSharing() {
+  if (locationWatchId !== null) {
+    navigator.geolocation.clearWatch(locationWatchId);
+    locationWatchId = null;
+  }
+
+  if (locationStatus) {
+    updateLocationInterface('Off', 'Stopped',
+      'Location access is no longer active through this page.');
+  }
+}
+
+enableLocationBtn.addEventListener('click', enableLocationSharing);
+stopLocationBtn.addEventListener('click', stopLocationSharing);
 
 // SIGN OUT
 $('signOutBtn').addEventListener('click', async () => {
@@ -356,7 +426,7 @@ $('signOutBtn').addEventListener('click', async () => {
   setAuthMode(false);
 });
 
-// RESTORE SESSION
+// RESTORE LOGIN SESSION
 async function restoreSession() {
   const { data, error } = await supabase.auth.getSession();
 

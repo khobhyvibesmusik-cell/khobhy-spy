@@ -19,53 +19,38 @@
   </header>
 
   <main class="wrap">
-
-    <!-- LOGIN AND SIGNUP -->
     <section id="authSection" class="auth-panel panel">
       <p class="eyebrow">KHOBHY SPY ACCOUNT</p>
       <h1 id="authTitle">Welcome back</h1>
-      <p class="muted" id="authDescription">
-        Sign in to access your device safety dashboard.
-      </p>
+      <p class="muted" id="authDescription">Sign in to access your device safety dashboard.</p>
 
       <form id="authForm">
         <label for="email">Email address</label>
-        <input id="email" type="email" autocomplete="email"
-          required placeholder="you@example.com">
+        <input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
 
         <label for="password">Password</label>
-        <input id="password" type="password"
-          autocomplete="current-password" minlength="8"
-          required placeholder="At least 8 characters">
+        <input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters">
 
-        <button class="primary auth-submit" id="authSubmit" type="submit">
-          Sign in
-        </button>
+        <button class="primary auth-submit" id="authSubmit" type="submit">Sign in</button>
       </form>
 
       <p class="auth-switch" id="authSwitchText">
         Don't have an account?
         <button type="button" id="switchAuth">Create account</button>
       </p>
-
       <p id="authMessage" class="auth-message" role="status"></p>
     </section>
 
-    <!-- MAIN DASHBOARD -->
     <section id="dashboardSection" hidden>
-
       <section class="welcome">
         <div>
           <p class="eyebrow">OVERVIEW</p>
           <h1>Device dashboard</h1>
-          <p class="muted">
-            Manage devices that have been registered to your account.
-          </p>
+          <p class="muted">Manage devices registered to your account.</p>
         </div>
         <button class="secondary" id="signOutBtn">Sign out</button>
       </section>
 
-      <!-- DASHBOARD STATISTICS -->
       <section class="stats">
         <article class="stat">
           <span class="stat-icon">▣</span>
@@ -73,14 +58,12 @@
           <strong id="deviceCount">0</strong>
           <small>Your saved device records</small>
         </article>
-
         <article class="stat">
           <span class="stat-icon">⌖</span>
           <p>Location sharing</p>
           <strong>Off</strong>
           <small>Requires owner permission</small>
         </article>
-
         <article class="stat">
           <span class="stat-icon">◷</span>
           <p>Account status</p>
@@ -89,23 +72,14 @@
         </article>
       </section>
 
-      <!-- REGISTER DEVICE -->
-      <section class="panel device-registration">
+      <section class="panel">
         <p class="eyebrow">DEVICE MANAGEMENT</p>
         <h2>Register a device</h2>
-        <p class="muted">
-          Add a device record to your account.
-        </p>
+        <p class="muted">Add a device record to your account.</p>
 
         <form id="deviceForm">
           <label for="deviceName">Device name</label>
-          <input
-            id="deviceName"
-            type="text"
-            maxlength="60"
-            required
-            placeholder="Example: My iPhone 14 Pro"
-          >
+          <input id="deviceName" type="text" maxlength="60" required placeholder="Example: My iPhone 14 Pro">
 
           <label for="deviceType">Device type</label>
           <select id="deviceType" required>
@@ -116,20 +90,13 @@
             <option value="Other">Other</option>
           </select>
 
-          <button class="primary" id="registerDeviceBtn" type="submit">
-            Register device
-          </button>
+          <button class="primary" id="registerDeviceBtn" type="submit">Register device</button>
         </form>
 
         <p id="deviceMessage" class="auth-message" role="status"></p>
-
-        <p class="notice">
-          Registering a device only saves its name and type.
-          It does not connect to or monitor the physical device.
-        </p>
+        <p class="notice">Registration saves device details only. It does not connect to or monitor the physical device.</p>
       </section>
 
-      <!-- SAVED DEVICES -->
       <section class="panel" style="margin-top:18px">
         <div class="panel-head">
           <div>
@@ -138,53 +105,64 @@
           </div>
           <span class="pill" id="deviceListStatus">Loading...</span>
         </div>
-
+        <p class="muted" style="font-size:12px">Select a device to view its profile.</p>
         <div id="deviceList">
-          <p class="muted">Loading your device records...</p>
+          <p class="muted">Loading your devices...</p>
         </div>
       </section>
 
-      <!-- LOCATION -->
-      <section class="panel" style="margin-top:18px">
-        <p class="eyebrow">LOCATION</p>
-        <h2>Location sharing</h2>
-        <p class="muted">No location is being shared.</p>
-        <p class="notice">
-          Location sharing must be explicitly approved by the device owner
-          and must be easy to pause or revoke.
-        </p>
-      </section>
-
-      <!-- ACCOUNT -->
       <section class="panel" style="margin-top:18px">
         <p class="eyebrow">ACCOUNT</p>
         <h2>Your account</h2>
         <p id="accountEmail" class="muted"></p>
-        <p class="notice">
-          Keep your password private. Never share your account credentials
-          with another person.
-        </p>
+        <p class="notice">Keep your password private.</p>
       </section>
 
-      <!-- PRIVACY -->
       <section class="panel" style="margin-top:18px">
         <p class="eyebrow">PRIVACY</p>
-        <h2>Sharing controls</h2>
-        <p class="muted">
-          Device owners must be able to see what they share and stop sharing
-          whenever they choose.
-        </p>
-        <p class="notice">
-          KHOBHY SPY does not access WhatsApp, SMS, calls, private
-          notifications, cameras or microphones.
-        </p>
+        <h2>Privacy and permissions</h2>
+        <p class="muted">Device owners must approve any sharing and be able to stop it.</p>
+        <p class="notice">This dashboard does not collect WhatsApp, SMS, calls, private notifications, camera, microphone or location data.</p>
       </section>
-
     </section>
 
-    <footer>
-      KHOBHY SPY · Consent-based device safety
-    </footer>
+    <dialog id="deviceDialog">
+      <div class="dialog-content">
+        <button class="close" id="closeDeviceDialog" type="button" aria-label="Close">&times;</button>
+        <p class="eyebrow">DEVICE PROFILE</p>
+        <h2 id="profileDeviceName">Device name</h2>
+        <p class="muted" id="profileDeviceType">Device type</p>
+
+        <div class="device-details">
+          <div>
+            <span>Device name</span>
+            <strong id="profileName">—</strong>
+          </div>
+          <div>
+            <span>Device type</span>
+            <strong id="profileType">—</strong>
+          </div>
+          <div>
+            <span>Registration date</span>
+            <strong id="profileDate">—</strong>
+          </div>
+          <div>
+            <span>Record status</span>
+            <strong>Registered</strong>
+          </div>
+          <div>
+            <span>Location sharing</span>
+            <strong>Off</strong>
+          </div>
+        </div>
+
+        <p class="notice">This is a saved device record, not a live connection. Sharing requires the device owner's explicit permission.</p>
+
+        <button class="secondary" id="closeProfileButton" type="button" style="margin-top:18px;width:100%">Close profile</button>
+      </div>
+    </dialog>
+
+    <footer>KHOBHY SPY · Consent-based device safety</footer>
   </main>
 
   <script type="module" src="app.js"></script>

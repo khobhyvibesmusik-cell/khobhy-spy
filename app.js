@@ -5,25 +5,29 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_41LuhZ2OrpMqZTpuXbYyew_bJ5XbPfq
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-const authSection = document.getElementById('authSection');
-const dashboardSection = document.getElementById('dashboardSection');
-const authForm = document.getElementById('authForm');
-const authTitle = document.getElementById('authTitle');
-const authDescription = document.getElementById('authDescription');
-const authSubmit = document.getElementById('authSubmit');
-const authMessage = document.getElementById('authMessage');
-const switchAuth = document.getElementById('switchAuth');
-const authSwitchText = document.getElementById('authSwitchText');
-const passwordInput = document.getElementById('password');
+const $ = (id) => document.getElementById(id);
 
-const deviceForm = document.getElementById('deviceForm');
-const deviceNameInput = document.getElementById('deviceName');
-const deviceTypeInput = document.getElementById('deviceType');
-const registerDeviceBtn = document.getElementById('registerDeviceBtn');
-const deviceMessage = document.getElementById('deviceMessage');
-const deviceList = document.getElementById('deviceList');
-const deviceCount = document.getElementById('deviceCount');
-const deviceListStatus = document.getElementById('deviceListStatus');
+const authSection = $('authSection');
+const dashboardSection = $('dashboardSection');
+const authForm = $('authForm');
+const authTitle = $('authTitle');
+const authDescription = $('authDescription');
+const authSubmit = $('authSubmit');
+const authMessage = $('authMessage');
+const switchAuth = $('switchAuth');
+const authSwitchText = $('authSwitchText');
+const passwordInput = $('password');
+
+const deviceForm = $('deviceForm');
+const deviceNameInput = $('deviceName');
+const deviceTypeInput = $('deviceType');
+const registerDeviceBtn = $('registerDeviceBtn');
+const deviceMessage = $('deviceMessage');
+const deviceList = $('deviceList');
+const deviceCount = $('deviceCount');
+const deviceListStatus = $('deviceListStatus');
+
+const deviceDialog = $('deviceDialog');
 
 let isSignUp = false;
 let currentUser = null;
@@ -33,6 +37,23 @@ function showMessage(element, message, isError = false) {
   element.style.color = isError ? '#ff9292' : 'var(--green)';
 }
 
+function formatDate(value) {
+  if (!value) return 'Date unavailable';
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return 'Date unavailable';
+
+  return new Intl.DateTimeFormat('en-GH', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(date);
+}
+
+// LOGIN AND SIGNUP
 function setAuthMode(signUp) {
   isSignUp = signUp;
 
@@ -43,7 +64,10 @@ function setAuthMode(signUp) {
     : 'Sign in to access your device safety dashboard.';
 
   authSubmit.textContent = signUp ? 'Create account' : 'Sign in';
-  passwordInput.autocomplete = signUp ? 'new-password' : 'current-password';
+
+  passwordInput.autocomplete = signUp
+    ? 'new-password'
+    : 'current-password';
 
   authSwitchText.firstChild.textContent = signUp
     ? 'Already have an account? '
@@ -60,10 +84,11 @@ switchAuth.addEventListener('click', () => {
 
 function showDashboard(user) {
   currentUser = user;
+
   authSection.hidden = true;
   dashboardSection.hidden = false;
 
-  document.getElementById('accountEmail').textContent =
+  $('accountEmail').textContent =
     `Signed in as: ${user.email || 'Account email unavailable'}`;
 
   loadDevices();
@@ -71,20 +96,26 @@ function showDashboard(user) {
 
 function showLogin() {
   currentUser = null;
-  dashboardSection.hidden = true;
+
   authSection.hidden = false;
+  dashboardSection.hidden = true;
+
   deviceCount.textContent = '0';
+  deviceListStatus.textContent = 'No devices';
   deviceList.replaceChildren();
+
+  if (deviceDialog.open) deviceDialog.close();
 }
 
 authForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
-  const email = document.getElementById('email').value.trim();
+  const email = $('email').value.trim();
   const password = passwordInput.value;
 
   authSubmit.disabled = true;
   authSubmit.textContent = 'Please wait...';
+
   showMessage(authMessage, '');
 
   try {
@@ -101,7 +132,7 @@ authForm.addEventListener('submit', async (event) => {
       } else {
         showMessage(
           authMessage,
-          'Account created. Check your email for the verification link.'
+          'Account created. Check your email for verification.'
         );
       }
     } else {
@@ -122,26 +153,7 @@ authForm.addEventListener('submit', async (event) => {
   }
 });
 
-// Format registration date
-function formatDate(dateValue) {
-  if (!dateValue) return 'Date unavailable';
-
-  const date = new Date(dateValue);
-
-  if (Number.isNaN(date.getTime())) {
-    return 'Date unavailable';
-  }
-
-  return new Intl.DateTimeFormat('en-GH', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(date);
-}
-
-// Register device
+// REGISTER DEVICE
 deviceForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
@@ -174,7 +186,7 @@ deviceForm.addEventListener('submit', async (event) => {
 
     deviceForm.reset();
 
-    showMessage(deviceMessage, 'Device registered successfully.');
+    showMessage(deviceMessage, 'Device record saved successfully.');
 
     await loadDevices();
 
@@ -186,7 +198,27 @@ deviceForm.addEventListener('submit', async (event) => {
   }
 });
 
-// Load registered devices
+// OPEN DEVICE PROFILE
+function openDeviceProfile(device) {
+  $('profileDeviceName').textContent = device.device_name;
+  $('profileDeviceType').textContent = device.device_type;
+
+  $('profileName').textContent = device.device_name;
+  $('profileType').textContent = device.device_type;
+  $('profileDate').textContent = formatDate(device.created_at);
+
+  deviceDialog.showModal();
+}
+
+$('closeDeviceDialog').addEventListener('click', () => {
+  deviceDialog.close();
+});
+
+$('closeProfileButton').addEventListener('click', () => {
+  deviceDialog.close();
+});
+
+// LOAD DEVICES
 async function loadDevices() {
   if (!currentUser) return;
 
@@ -216,7 +248,6 @@ async function loadDevices() {
       const card = document.createElement('div');
       card.className = 'device';
       card.style.marginBottom = '12px';
-      card.style.alignItems = 'flex-start';
 
       const icon = document.createElement('div');
       icon.className = 'phone-icon';
@@ -230,16 +261,26 @@ async function loadDevices() {
       name.textContent = device.device_name;
 
       const type = document.createElement('span');
-      type.textContent = `Type: ${device.device_type}`;
+      type.textContent = `${device.device_type} · Manually registered`;
 
-      const registered = document.createElement('span');
-      registered.textContent =
-        `Registered: ${formatDate(device.created_at)}`;
+      const date = document.createElement('span');
+      date.textContent = `Registered: ${formatDate(device.created_at)}`;
 
-      const status = document.createElement('span');
-      status.textContent = 'Status: Manually registered';
+      info.append(name, type, date);
 
-      info.append(name, type, registered, status);
+      const actions = document.createElement('div');
+      actions.style.display = 'flex';
+      actions.style.flexDirection = 'column';
+      actions.style.gap = '7px';
+
+      const profileButton = document.createElement('button');
+      profileButton.className = 'primary';
+      profileButton.type = 'button';
+      profileButton.textContent = 'View profile';
+
+      profileButton.addEventListener('click', () => {
+        openDeviceProfile(device);
+      });
 
       const deleteButton = document.createElement('button');
       deleteButton.className = 'secondary';
@@ -250,7 +291,9 @@ async function loadDevices() {
         deleteDevice(device.id, deleteButton);
       });
 
-      card.append(icon, info, deleteButton);
+      actions.append(profileButton, deleteButton);
+      card.append(icon, info, actions);
+
       deviceList.appendChild(card);
     });
 
@@ -265,13 +308,15 @@ async function loadDevices() {
   }
 }
 
-// Delete device
+// DELETE DEVICE
 async function deleteDevice(deviceId, button) {
   if (!currentUser) return;
 
-  if (!window.confirm('Delete this registered device record?')) {
-    return;
-  }
+  const confirmed = window.confirm(
+    'Are you sure you want to delete this device record?'
+  );
+
+  if (!confirmed) return;
 
   button.disabled = true;
   button.textContent = 'Deleting...';
@@ -290,13 +335,14 @@ async function deleteDevice(deviceId, button) {
 
   } catch (error) {
     showMessage(deviceMessage, error.message, true);
+
     button.disabled = false;
     button.textContent = 'Delete';
   }
 }
 
-// Sign out
-document.getElementById('signOutBtn').addEventListener('click', async () => {
+// SIGN OUT
+$('signOutBtn').addEventListener('click', async () => {
   const { error } = await supabase.auth.signOut();
 
   if (error) {
@@ -310,12 +356,12 @@ document.getElementById('signOutBtn').addEventListener('click', async () => {
   setAuthMode(false);
 });
 
-// Restore login session
+// RESTORE SESSION
 async function restoreSession() {
   const { data, error } = await supabase.auth.getSession();
 
   if (error) {
-    showMessage(authMessage, 'Could not check your sign-in session.', true);
+    showMessage(authMessage, 'Could not check your session.', true);
     return;
   }
 

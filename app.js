@@ -11,6 +11,58 @@ let isSignUp = false;
 let currentUser = null;
 let locationWatchId = null;
 
+// MAP VARIABLES
+let locationMap = null;
+let locationMarker = null;
+let locationAccuracyCircle = null;
+
+const mapCoordinates = $('mapCoordinates');
+
+function initializeLocationMap() {
+  if (!window.L || !$('locationMap')) return;
+
+  if (!locationMap) {
+    locationMap = L.map('locationMap').setView([0, 0], 2);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(locationMap);
+  }
+
+  setTimeout(() => locationMap.invalidateSize(), 150);
+}
+
+function updateLocationMap(latitude, longitude, accuracy) {
+  initializeLocationMap();
+
+  if (!locationMap) return;
+
+  const position = [latitude, longitude];
+
+  if (!locationMarker) {
+    locationMarker = L.marker(position).addTo(locationMap);
+    locationAccuracyCircle = L.circle(position, {
+      radius: accuracy
+    }).addTo(locationMap);
+
+    locationMarker.bindPopup('Your approved device location');
+  } else {
+    locationMarker.setLatLng(position);
+    locationAccuracyCircle.setLatLng(position);
+    locationAccuracyCircle.setRadius(accuracy);
+  }
+
+  locationMap.setView(position, 16);
+
+  if (mapCoordinates) {
+    mapCoordinates.textContent =
+      `Latitude: ${latitude.toFixed(5)} | Longitude: ${longitude.toFixed(5)} | Accuracy: approximately ${Math.round(accuracy)} metres`;
+  }
+
+  setTimeout(() => locationMap.invalidateSize(), 150);
+}
+
 const authSection = $('authSection');
 const dashboardSection = $('dashboardSection');
 const authForm = $('authForm');
@@ -95,6 +147,8 @@ function showDashboard(user) {
   currentUser = user;
   authSection.hidden = true;
   dashboardSection.hidden = false;
+
+  initializeLocationMap();
 
   $('accountEmail').textContent =
     `Signed in as: ${user.email || 'Account email unavailable'}`;
@@ -363,6 +417,13 @@ async function saveMyLocation(position) {
 
   if (error) throw error;
 
+  // UPDATE THE MAP
+  updateLocationMap(
+    coordinates.latitude,
+    coordinates.longitude,
+    coordinates.accuracy
+  );
+
   const accuracy = Math.round(coordinates.accuracy);
   const latitude = coordinates.latitude.toFixed(5);
   const longitude = coordinates.longitude.toFixed(5);
@@ -460,6 +521,21 @@ async function stopLocationSharing(removeSavedLocation = true) {
     'Stopped',
     'Live location updates have stopped.'
   );
+
+  // CLEAR THE MAP MARKER
+  if (locationMarker && locationMap) {
+    locationMap.removeLayer(locationMarker);
+    locationMarker = null;
+  }
+
+  if (locationAccuracyCircle && locationMap) {
+    locationMap.removeLayer(locationAccuracyCircle);
+    locationAccuracyCircle = null;
+  }
+
+  if (mapCoordinates) {
+    mapCoordinates.textContent = 'Location sharing is off.';
+  }
 
   if (removeSavedLocation && userId) {
     const { error } = await supabase

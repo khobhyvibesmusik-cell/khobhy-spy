@@ -103,7 +103,7 @@ function showDashboard(user) {
 }
 
 function showLogin() {
-  stopLocationSharing();
+  stopLocationSharing(false);
 
   currentUser = null;
   authSection.hidden = false;
@@ -329,19 +329,49 @@ async function deleteDevice(deviceId, button) {
   }
 }
 
-// LOCATION PERMISSION
-function updateLocationInterface(status, permission, message = '') {
+// LOCATION SHARING AND SAVING
+function updateLocationInterface(status, permission, message = '', isError = false) {
   locationStatus.textContent = status;
   locationPermission.textContent = permission;
 
   locationOverview.textContent = status;
   locationOverviewText.textContent =
-    status === 'On' ? 'Sharing on this device' : 'Requires owner permission';
+    status === 'On' ? 'Your location is updating on this device' : 'Requires owner permission';
 
   enableLocationBtn.disabled = status === 'On';
   stopLocationBtn.disabled = status !== 'On';
 
-  showMessage(locationMessage, message);
+  showMessage(locationMessage, message, isError);
+}
+
+async function saveMyLocation(position) {
+  if (!currentUser) return;
+
+  const coordinates = position.coords;
+
+  const locationRecord = {
+    user_id: currentUser.id,
+    latitude: coordinates.latitude,
+    longitude: coordinates.longitude,
+    accuracy: coordinates.accuracy,
+    updated_at: new Date().toISOString()
+  };
+
+  const { error } = await supabase
+    .from('my_location')
+    .upsert(locationRecord, { onConflict: 'user_id' });
+
+  if (error) throw error;
+
+  const accuracy = Math.round(coordinates.accuracy);
+  const latitude = coordinates.latitude.toFixed(5);
+  const longitude = coordinates.longitude.toFixed(5);
+
+  updateLocationInterface(
+    'On',
+    'Granted',
+    `Your location is saved. Coordinates: ${latitude}, ${longitude}. Accuracy: approximately ${accuracy} metres. Last updated: ${formatDate(locationRecord.updated_at)}.`
+  );
 }
 
 function enableLocationSharing() {
@@ -351,68 +381,114 @@ function enableLocationSharing() {
   }
 
   if (!navigator.geolocation) {
-    updateLocationInterface('Unavailable', 'Not supported',
-      'This browser does not support location access.');
+    updateLocationInterface(
+      'Unavailable',
+      'Not supported',
+      'This browser does not support location access.',
+      true
+    );
     return;
   }
 
   if (!window.isSecureContext) {
-    updateLocationInterface('Unavailable', 'Secure connection required',
-      'Open KHOBHY SPY using its HTTPS website address.');
+    updateLocationInterface(
+      'Unavailable',
+      'Secure connection required',
+      'Open KHOBHY SPY using its HTTPS website address.',
+      true
+    );
     return;
   }
 
+  if (locationWatchId !== null) return;
+
   enableLocationBtn.disabled = true;
-  showMessage(locationMessage, 'Waiting for your browser permission...');
+  showMessage(locationMessage, 'Requesting permission and waiting for your location...');
 
-  navigator.geolocation.getCurrentPosition(
-    (position) => {
-      const accuracy = Math.round(position.coords.accuracy);
-
-      updateLocationInterface(
-        'On',
-        'Granted',
-        `Permission granted on this device. Location accuracy: approximately ${accuracy} metres. No location has been uploaded or saved.`
-      );
+  locationWatchId = navigator.geolocation.watchPosition(
+    async (position) => {
+      try {
+        await saveMyLocation(position);
+      } catch (error) {
+        updateLocationInterface(
+          'On',
+          'Granted',
+          `Location was received, but saving failed: ${error.message}`,
+          true
+        );
+      }
     },
     (error) => {
+      locationWatchId = null;
+
       let message = 'Location permission was not granted.';
 
       if (error.code === error.PERMISSION_DENIED) {
-        message = 'Location access was denied. You can review browser permissions in your device settings.';
+        message = 'Location access was denied. Review your browser permissions.';
       } else if (error.code === error.POSITION_UNAVAILABLE) {
         message = 'Your device could not determine its location.';
       } else if (error.code === error.TIMEOUT) {
-        message = 'The location request timed out. You can try again.';
+        message = 'The location request timed out. Please try again.';
       }
 
-      updateLocationInterface('Off', 'Not granted', message);
+      updateLocationInterface('Off', 'Not granted', message, true);
     },
     {
-      enableHighAccuracy: false,
-      timeout: 15000,
-      maximumAge: 0
+      enableHighAccuracy: true,
+      timeout: 20000,
+      maximumAge: 5000
     }
   );
+
+  locationStatus.textContent = 'Waiting...';
+  locationPermission.textContent = 'Requested';
+  locationOverview.textContent = 'Waiting...';
+  locationOverviewText.textContent = 'Waiting for your device location';
+  stopLocationBtn.disabled = false;
 }
 
-function stopLocationSharing() {
-  if (locationWatchId !== null) {
+async function stopLocationSharing(removeSavedLocation = true) {
+  if (locationWatchId !== null && navigator.geolocation) {
     navigator.geolocation.clearWatch(locationWatchId);
     locationWatchId = null;
   }
 
-  if (locationStatus) {
-    updateLocationInterface('Off', 'Stopped',
-      'Location access is no longer active through this page.');
+  const userId = currentUser?.id;
+
+  updateLocationInterface(
+    'Off',
+    'Stopped',
+    'Live location updates have stopped.'
+  );
+
+  if (removeSavedLocation && userId) {
+    const { error } = await supabase
+      .from('my_location')
+      .delete()
+      .eq('user_id', userId);
+
+    if (error) {
+      showMessage(
+        locationMessage,
+        `Updates stopped, but the last saved location could not be deleted: ${error.message}`,
+        true
+      );
+    } else {
+      showMessage(locationMessage, 'Location updates stopped and your saved location was deleted.');
+    }
   }
 }
 
 enableLocationBtn.addEventListener('click', enableLocationSharing);
-stopLocationBtn.addEventListener('click', stopLocationSharing);
+
+stopLocationBtn.addEventListener('click', () => {
+  stopLocationSharing(true);
+});
 
 // SIGN OUT
 $('signOutBtn').addEventListener('click', async () => {
+  await stopLocationSharing(true);
+
   const { error } = await supabase.auth.signOut();
 
   if (error) {
